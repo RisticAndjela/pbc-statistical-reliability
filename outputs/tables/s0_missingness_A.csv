@@ -1,0 +1,37 @@
+group,column,n,missing,missing_pct
+Not randomised,n_days,106,0,0.0
+Not randomised,age_days,106,0,0.0
+Not randomised,bilirubin,106,0,0.0
+Not randomised,cholesterol,106,106,100.0
+Not randomised,albumin,106,0,0.0
+Not randomised,copper,106,106,100.0
+Not randomised,alk_phos,106,106,100.0
+Not randomised,sgot,106,106,100.0
+Not randomised,triglycerides,106,106,100.0
+Not randomised,platelets,106,7,6.60377358490566
+Not randomised,prothrombin,106,2,1.8867924528301887
+Not randomised,status,106,0,0.0
+Not randomised,sex,106,0,0.0
+Not randomised,ascites,106,106,100.0
+Not randomised,hepatomegaly,106,106,100.0
+Not randomised,spiders,106,106,100.0
+Not randomised,edema,106,0,0.0
+Not randomised,stage,106,6,5.660377358490567
+Randomised,n_days,312,0,0.0
+Randomised,age_days,312,0,0.0
+Randomised,bilirubin,312,0,0.0
+Randomised,cholesterol,312,28,8.974358974358974
+Randomised,albumin,312,0,0.0
+Randomised,copper,312,2,0.641025641025641
+Randomised,alk_phos,312,0,0.0
+Randomised,sgot,312,0,0.0
+Randomised,triglycerides,312,30,9.615384615384617
+Randomised,platelets,312,4,1.282051282051282
+Randomised,prothrombin,312,0,0.0
+Randomised,status,312,0,0.0
+Randomised,sex,312,0,0.0
+Randomised,ascites,312,0,0.0
+Randomised,hepatomegaly,312,0,0.0
+Randomised,spiders,312,0,0.0
+Randomised,edema,312,0,0.0
+Randomised,stage,312,0,0.0

@@ -1,0 +1,5 @@
+source,rows,distinct,surplus_copies,max_repeats
+A,418,418,0,1
+B,418,418,0,1
+C,25000,9639,15361,253
+M,418,418,0,1

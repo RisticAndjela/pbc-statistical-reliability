@@ -31,7 +31,7 @@ pytest
 
 | Scenario | Content | Status |
 | --- | --- | --- |
-| S0 | provenance, overlap, EDA, baseline 95% intervals | in progress |
+| S0 | provenance, overlap, EDA, baseline 95% intervals | [report](outputs/S0_report.md) |
 | S1 | duplication ×2, ×5, ×10 (central experiment) | next |
 | S2 | missing values: MCAR, MAR, MNAR | planned |
 | S3 | synthetic data: A and C | planned |

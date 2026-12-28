@@ -1,0 +1,5 @@
+key,rows,linked,linked_pct,reference_rows_found,key_unique_in_reference
+age,25000,24661,98.644,418,False
+age + follow-up,25000,9070,36.28,417,True
+age + follow-up + bilirubin + albumin,25000,8406,33.623999999999995,416,True
+all shared columns,25000,186,0.744,17,True

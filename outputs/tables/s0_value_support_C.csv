@@ -1,0 +1,12 @@
+column,distinct_in_candidate,distinct_in_reference,in_reference_pct,out_of_range_pct
+n_days,549,399,99.088,0.0
+age_days,510,344,98.644,0.0
+bilirubin,113,98,99.884,0.0
+cholesterol,220,201,66.664,0.0
+albumin,179,154,99.58399999999999,0.0
+copper,197,158,72.88799999999999,0.0
+alk_phos,336,295,73.028,0.0
+sgot,240,179,73.256,0.0
+triglycerides,157,146,66.10000000000001,0.0
+platelets,295,243,96.188,0.0
+prothrombin,51,48,99.384,0.0
