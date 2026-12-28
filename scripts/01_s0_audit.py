@@ -6,16 +6,7 @@ import pandas as pd
 from pbc_reliability import audit, plots, stats
 from pbc_reliability.config import FIGURES, N_BOOT, RAW, ROOT, SEED, TABLES
 from pbc_reliability.harmonize import CONTINUOUS, load
-
-
-def md(df: pd.DataFrame, digits: int = 2) -> str:
-    """Format a table as Markdown."""
-    def cell(v):
-        if isinstance(v, (float, np.floating)):
-            return "" if np.isnan(v) else f"{v:.{digits}f}"
-        return ("yes" if v else "no") if isinstance(v, (bool, np.bool_)) else str(v)
-    lines = [list(df.columns), ["---"] * df.shape[1], *(map(cell, r) for r in df.itertuples(index=False))]
-    return "\n".join("| " + " | ".join(r) + " |" for r in lines)
+from pbc_reliability.report import md
 
 
 def main() -> None:
