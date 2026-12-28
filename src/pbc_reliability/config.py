@@ -10,7 +10,10 @@ FIGURES = ROOT / "outputs" / "figures"
 SEED = 20261228
 N_BOOT = 2_000   # minimum number of bootstrap resamples in the specification
 N_MC = 1_000     # minimum number of Monte Carlo simulations in the specification
+N_SIM = 10_000   # simulations where only a t statistic is needed, so more are affordable
 ALPHA = 0.05
+COPIES = [1, 2, 5, 10]
+EFFECTS = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]  # standardised mean differences
 
 KAGGLE = "https://www.kaggle.com/api/v1/datasets/download/"
 SOURCES = {

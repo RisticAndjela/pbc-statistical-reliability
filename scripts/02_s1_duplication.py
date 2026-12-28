@@ -1,0 +1,150 @@
+"""S1: copy every patient 2, 5 and 10 times and compare the results with those on unique patients."""
+
+import numpy as np
+import pandas as pd
+from scipy import stats as sps
+
+from pbc_reliability import duplication as dup
+from pbc_reliability import plots
+from pbc_reliability import simulation as sim
+from pbc_reliability import stats
+from pbc_reliability.config import (ALPHA, COPIES, EFFECTS, FIGURES, N_BOOT, N_MC, N_SIM, RAW, ROOT, SEED,
+                                    TABLES)
+from pbc_reliability.harmonize import load
+from pbc_reliability.report import md
+
+
+def real_intervals(a: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
+    """95% intervals for mean bilirubin on the real cohort, for each number of copies."""
+    rows = []
+    for k in COPIES:
+        d = dup.duplicate(a[["id", "bilirubin"]], k)
+        ids, x = d["id"].to_numpy(), d["bilirubin"].to_numpy()
+        found = {"t interval on rows": stats.t_interval(x),
+                 "bootstrap over rows": stats.percentile_interval(stats.bootstrap_means(x, N_BOOT, rng)),
+                 "bootstrap over patients": stats.percentile_interval(
+                     dup.patient_bootstrap_means(ids, x, N_BOOT, rng))}
+        rows += [{"method": m, "copies": k, "rows": len(x), "mean": x.mean(), "lower": lo, "upper": hi,
+                  "width": hi - lo} for m, (lo, hi) in found.items()]
+    out = pd.DataFrame(rows).sort_values(["method", "copies"], ignore_index=True)
+    out["relative_width"] = out["width"] / out.groupby("method")["width"].transform("first")
+    return out
+
+
+def real_tests(a: pd.DataFrame) -> pd.DataFrame:
+    """Two comparisons fixed in advance: one expected to differ, one randomised."""
+    staged, trial = a.dropna(subset=["stage"]), a.dropna(subset=["drug"])
+    pairs = {
+        "albumin, stage 1-2 vs 3-4": (staged.loc[staged["stage"] <= 2, "albumin"],
+                                      staged.loc[staged["stage"] >= 3, "albumin"]),
+        "ln(bilirubin), D-penicillamine vs placebo": (
+            np.log(trial.loc[trial["drug"] == "D-penicillamine", "bilirubin"]),
+            np.log(trial.loc[trial["drug"] == "Placebo", "bilirubin"])),
+    }
+    rows = []
+    for name, (x, y) in pairs.items():
+        for k in COPIES:
+            xk, yk = np.repeat(x.to_numpy(), k), np.repeat(y.to_numpy(), k)
+            test = sps.ttest_ind(xk, yk, equal_var=False)
+            ci = test.confidence_interval(1 - ALPHA)
+            rows.append({"comparison": name, "copies": k, "n1": len(xk), "n2": len(yk),
+                         "difference": xk.mean() - yk.mean(), "lower": ci.low, "upper": ci.high,
+                         "cohens_d": dup.cohens_d(xk, yk), "t": test.statistic, "p": test.pvalue})
+    return pd.DataFrame(rows)
+
+
+def main() -> None:
+    TABLES.mkdir(parents=True, exist_ok=True)
+    a = load("A", RAW)
+    bili = a["bilirubin"].to_numpy()
+    n = len(bili)
+    # One independent random stream per experiment, so changing one does not alter the others.
+    rng_real, rng_cover, rng_boot, rng_test = (np.random.default_rng(s) for s in
+                                               np.random.SeedSequence(SEED).spawn(4))
+
+    widths = real_intervals(a, rng_real)
+    tests = real_tests(a)
+
+    models = sim.populations(bili)
+    parts = []
+    for name, (sampler, truth) in models.items():
+        part = sim.coverage(sampler, truth, n, COPIES, N_SIM, rng_cover)
+        part.insert(0, "population", name)
+        parts.append(part)
+    cover = pd.concat(parts, ignore_index=True)
+    cover["expected"] = cover["copies"].map(lambda k: dup.expected_coverage(n, k))
+    patient = pd.DataFrame([{"population": name, **sim.patient_bootstrap_coverage(*models[name], n, N_MC, N_BOOT,
+                                                                                 rng_boot)}
+                            for name in ("log-normal", "cohort as population")])
+
+    n1, n2 = (int((a["drug"] == arm).sum()) for arm in ("D-penicillamine", "Placebo"))
+    rates = sim.rejection_rates(n1, n2, EFFECTS, COPIES, N_SIM, rng_test)
+
+    tables = {"s1_real_intervals": widths, "s1_real_tests": tests, "s1_coverage": cover,
+              "s1_patient_bootstrap_coverage": patient, "s1_rejection_rates": rates}
+    for name, table in tables.items():
+        table.to_csv(TABLES / f"{name}.csv", index=False)
+    plots.duplication_intervals(widths, cover, patient["coverage"].iloc[0], FIGURES / "s1_intervals.png")
+    plots.duplication_tests(rates, FIGURES / "s1_tests.png")
+
+    theory = pd.DataFrame([{"copies": k, "relative_width": dup.expected_width_ratio(n, k),
+                            "1/sqrt(k)": 1 / np.sqrt(k), "coverage": dup.expected_coverage(n, k)} for k in COPIES])
+    shown = tests.assign(p=tests["p"].map("{:.2g}".format))
+    wide = lambda column: (100 * rates.pivot(index="d", columns="copies", values=column)).rename(
+        columns=lambda k: f"x{k} (%)").reset_index()
+    report = f"""# S1: duplication and false precision
+
+Generated by `scripts/02_s1_duplication.py`. Each of the {n} patients appears {", ".join(map(str, COPIES[1:]))}
+times in the copied data. No new patient is added, so a correct method must not become more certain.
+
+## Theory
+
+For n patients copied k times the mean does not change, while the naive standard error becomes
+s * sqrt((n - 1) / (n(kn - 1))), which is close to s / sqrt(kn). The interval shrinks by about 1 / sqrt(k).
+
+{md(theory, 3)}
+
+## Real cohort: 95% intervals for mean bilirubin
+
+{md(widths, 3)}
+
+![Interval width and coverage](figures/s1_intervals.png)
+
+Coverage cannot be measured on the real cohort, because the true mean is unknown. Simulation supplies it.
+
+## Simulation: coverage of the naive t interval
+
+{N_SIM} simulated cohorts of {n} patients per population. `mc_se` is the simulation's own standard error.
+
+{md(cover, 3)}
+
+Percentile bootstrap over patients ({N_MC} cohorts, {N_BOOT} resamples each). With even duplication its interval
+is the same for every k:
+
+{md(patient, 3)}
+
+## Simulation: type I error and power
+
+Welch test, normal groups of {n1} and {n2} patients (the trial arms), {N_SIM} simulations. The row d = 0 is the
+type I error. Rows counted as patients:
+
+{md(wide("rejected"), 1)}
+
+After the critical value is reset so that the type I error is 5% again:
+
+{md(wide("adjusted"), 1)}
+
+![Rejection rates](figures/s1_tests.png)
+
+## Real cohort: two tests
+
+The effect size stays the same (up to the n - 1 correction) while the p-value falls.
+
+{md(shown, 3)}
+"""
+    (ROOT / "outputs" / "S1_report.md").write_text(report, encoding="utf-8")
+    print(report)
+
+
+if __name__ == "__main__":
+    main()

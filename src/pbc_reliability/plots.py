@@ -1,4 +1,4 @@
-"""Figures for scenario S0."""
+"""Figures for all scenarios."""
 
 from pathlib import Path
 
@@ -54,4 +54,42 @@ def missingness_by_group(table: pd.DataFrame, path: Path) -> None:
     ax.grid(axis="x", color="#E6E6E6", lw=0.6)
     ax.set_axisbelow(True)
     fig.legend(loc="outside lower center", ncols=2)
+    _save(fig, path)
+
+
+def duplication_intervals(widths: pd.DataFrame, cover: pd.DataFrame, patient: float, path: Path) -> None:
+    """Interval width on the real cohort and coverage in simulation, against the number of copies."""
+    fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4.2), layout="constrained")
+    styles = {"t interval on rows": (ORANGE, "o", "-"), "bootstrap over rows": (GREY, "s", "--"),
+              "bootstrap over patients": (BLUE, "^", "-")}
+    for method, (color, marker, dash) in styles.items():
+        d = widths[widths["method"] == method]
+        left.plot(d["copies"], d["relative_width"], color=color, marker=marker, ls=dash, label=method)
+    left.set(title="Real cohort: interval width", ylabel="Width relative to unique patients", ylim=(0, 1.15))
+    for (name, d), marker in zip(cover.groupby("population", sort=False), ("o", "s", "D")):
+        right.plot(d["copies"], 100 * d["coverage"], color=ORANGE, marker=marker, ls="none", mfc="none", ms=8,
+                   label=f"t on rows, {name}")
+    theory = cover.drop_duplicates("copies")
+    right.plot(theory["copies"], 100 * theory["expected"], color="black", lw=1, label="t on rows, normal theory")
+    right.axhline(100 * patient, color=BLUE, ls="--", label="bootstrap over patients, log-normal")
+    right.set(title="Simulation: coverage of the 95% interval", ylabel="Coverage (%)", ylim=(0, 105))
+    for ax in (left, right):
+        ax.set(xlabel="Copies of each patient", xticks=sorted(cover["copies"].unique()))
+        ax.legend(loc="lower left", fontsize=8)
+    _save(fig, path)
+
+
+def duplication_tests(rates: pd.DataFrame, path: Path) -> None:
+    """Rejection rate against the true difference, before and after restoring the 5% error rate."""
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.2), sharey=True, layout="constrained")
+    shades = ("black", BLUE, "#8A5FA8", ORANGE)
+    for ax, column, title in zip(axes, ("rejected", "adjusted"),
+                                 ("Rows counted as patients", "Error rate restored to 5%")):
+        for (k, d), color, marker in zip(rates.groupby("copies"), shades, ("o", "s", "D", "^")):
+            ax.plot(d["d"], 100 * d[column], color=color, marker=marker, ms=5, label=f"\u00d7{k}")
+        ax.axhline(5, color=GREY, ls=":", lw=1)
+        ax.set(title=title, xlabel="True difference (standard deviations)")
+    axes[0].set(ylabel="Tests with p < 0.05 (%)", ylim=(0, 103))
+    axes[0].legend(title="Copies", loc="lower right", bbox_to_anchor=(1, 0.08))
+    axes[1].text(0.5, 25, "all four curves coincide", ha="right", color=GREY)
     _save(fig, path)
