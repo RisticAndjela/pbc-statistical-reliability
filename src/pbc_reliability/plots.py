@@ -93,3 +93,24 @@ def duplication_tests(rates: pd.DataFrame, path: Path) -> None:
     axes[0].legend(title="Copies", loc="lower right", bbox_to_anchor=(1, 0.08))
     axes[1].text(0.5, 25, "all four curves coincide", ha="right", color=GREY)
     _save(fig, path)
+
+
+def missing_mechanisms(table: pd.DataFrame, path: Path) -> None:
+    """Bias and coverage against the share of missing values: one column per mechanism, one line per method."""
+    fig, axes = plt.subplots(2, 3, figsize=(10, 6), sharex=True, sharey="row", layout="constrained")
+    styles = {"complete cases": (ORANGE, "o", "-"), "mean imputation": (GREY, "s", "--"),
+              "multiple imputation": (BLUE, "^", "-")}
+    for (bias, cover), (mechanism, group) in zip(axes.T, table.groupby("mechanism", sort=False)):
+        for method, (color, marker, dash) in styles.items():
+            d = group[group["method"] == method]
+            bias.plot(100 * d["missing"], d["bias_pct"], color=color, marker=marker, ls=dash, label=method)
+            cover.plot(100 * d["missing"], 100 * d["coverage"], color=color, marker=marker, ls=dash)
+        bias.axhline(0, color="black", lw=0.8)
+        cover.axhline(95, color="black", lw=0.8)
+        bias.set(title=mechanism)
+        cover.set(xlabel="Missing bilirubin values (%)", xticks=100 * table["missing"].unique(), ylim=(0, 103))
+    axes[0, 0].set_ylabel("Bias of the mean (%)")
+    axes[1, 0].set_ylabel("Coverage of the 95% interval (%)")
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside lower center", ncols=3)
+    _save(fig, path)

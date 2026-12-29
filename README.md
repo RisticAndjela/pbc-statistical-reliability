@@ -25,6 +25,7 @@ pip install -e ".[dev]"
 python scripts/00_download.py
 python scripts/01_s0_audit.py
 python scripts/02_s1_duplication.py
+python scripts/03_s2_missing.py
 pytest
 ```
 
@@ -34,8 +35,8 @@ pytest
 | --- | --- | --- |
 | S0 | provenance, overlap, EDA, baseline 95% intervals | [report](outputs/S0_report.md) |
 | S1 | duplication ×2, ×5, ×10 (central experiment) | [report](outputs/S1_report.md) |
-| S2 | missing values: MCAR, MAR, MNAR | next |
-| S3 | synthetic data: A and C | planned |
+| S2 | missing values: MCAR, MAR, MNAR | [report](outputs/S2_report.md) |
+| S3 | synthetic data: A and C | next |
 | S4 | OLS on unique and duplicated records | planned |
 
 ## Layout
